@@ -1,0 +1,6 @@
+{
+  "name": "416 Chronicles",
+  "description": "An illustrated comic-book turn-based RPG set in Toronto aligned to the Ontario Grade 8 Mathematics curriculum across five iconic neighborhoods.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
