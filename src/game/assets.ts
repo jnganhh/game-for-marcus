@@ -1,24 +1,26 @@
 import { RegionId } from './types';
 
+const BASE = import.meta.env.BASE_URL;
+
 export const GAME_IMAGES = {
-  titleSkyline: '/src/assets/images/title_toronto_skyline_1795759847449.jpg',
-  torontoMap: '/src/assets/images/map_toronto_districts_1795759848888.jpg',
-  gtaExpandedMap: '/src/assets/images/map_gta_expanded_1795841728061.jpg',
-  battleStageDowntown: '/src/assets/images/battle_toronto_stage_1795759849014.jpg',
-  battleStageWest: '/src/assets/images/battle_mississauga_vaughan_1795841728673.jpg',
-  battleStageYork: '/src/assets/images/battle_york_region_1795841728448.jpg',
-  bgMississauga: '/src/assets/images/battle_mississauga_vaughan_1795841728673.jpg',
-  bgVaughan: '/src/assets/images/bg_vaughan_1795842267126.jpg',
-  bgThornhill: '/src/assets/images/bg_thornhill_1795842265149.jpg',
-  bgMarkham: '/src/assets/images/bg_markham_1795842263429.jpg',
-  bgRichmondHill: '/src/assets/images/bg_richmond_hill_1795842262462.jpg',
-  bgAurora: '/src/assets/images/bg_aurora_1795842268012.jpg',
-  bgNewmarket: '/src/assets/images/bg_newmarket_1795842269199.jpg',
-  heroPortrait: '/src/assets/images/hero_toronto_student_1795759849573.jpg',
-  raccoonBoss: '/src/assets/images/boss_raccoon_bandit_1795759850574.jpg',
-  conductorBoss: '/src/assets/images/boss_subway_conductor_1795841731242.jpg',
-  gooseBoss: '/src/assets/images/boss_canada_goose_1795841731832.jpg',
-  dragonBoss: '/src/assets/images/boss_northern_dragon_1795841732509.jpg',
+  titleSkyline: `${BASE}src/assets/images/title_toronto_skyline_1795759847449.jpg`,
+  torontoMap: `${BASE}src/assets/images/map_toronto_districts_1795759848888.jpg`,
+  gtaExpandedMap: `${BASE}src/assets/images/map_gta_expanded_1795841728061.jpg`,
+  battleStageDowntown: `${BASE}src/assets/images/battle_toronto_stage_1795759849014.jpg`,
+  battleStageWest: `${BASE}src/assets/images/battle_mississauga_vaughan_1795841728673.jpg`,
+  battleStageYork: `${BASE}src/assets/images/battle_york_region_1795841728448.jpg`,
+  bgMississauga: `${BASE}src/assets/images/battle_mississauga_vaughan_1795841728673.jpg`,
+  bgVaughan: `${BASE}src/assets/images/bg_vaughan_1795842267126.jpg`,
+  bgThornhill: `${BASE}src/assets/images/bg_thornhill_1795842265149.jpg`,
+  bgMarkham: `${BASE}src/assets/images/bg_markham_1795842263429.jpg`,
+  bgRichmondHill: `${BASE}src/assets/images/bg_richmond_hill_1795842262462.jpg`,
+  bgAurora: `${BASE}src/assets/images/bg_aurora_1795842268012.jpg`,
+  bgNewmarket: `${BASE}src/assets/images/bg_newmarket_1795842269199.jpg`,
+  heroPortrait: `${BASE}src/assets/images/hero_toronto_student_1795759849573.jpg`,
+  raccoonBoss: `${BASE}src/assets/images/boss_raccoon_bandit_1795759850574.jpg`,
+  conductorBoss: `${BASE}src/assets/images/boss_subway_conductor_1795841731242.jpg`,
+  gooseBoss: `${BASE}src/assets/images/boss_canada_goose_1795841731832.jpg`,
+  dragonBoss: `${BASE}src/assets/images/boss_northern_dragon_1795841732509.jpg`,
 } as const;
 
 const DISTRICT_BACKGROUNDS: Record<string, string> = {
