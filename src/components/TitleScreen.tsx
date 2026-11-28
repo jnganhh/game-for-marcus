@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, VolumeX, ArrowRight, RotateCcw } from 'lucide-react';
+import { Volume2, VolumeX, ArrowRight, RotateCcw, Save } from 'lucide-react';
 import { GAME_IMAGES } from '../game/assets';
 import { ARCHETYPES } from '../game/worldData';
 import { ArchetypeId, PlayerState } from '../game/types';
@@ -8,7 +8,9 @@ import { TitleLockupSvg } from './ComicArt';
 interface TitleScreenProps {
   savedPlayer: PlayerState | null;
   muted: boolean;
+  modalOpen?: boolean;
   onToggleMute: () => void;
+  onOpenSaveTransfer: () => void;
   onStartNew: (archetypeId: ArchetypeId) => void;
   onContinue: () => void;
 }
@@ -16,7 +18,9 @@ interface TitleScreenProps {
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   savedPlayer,
   muted,
+  modalOpen = false,
   onToggleMute,
+  onOpenSaveTransfer,
   onStartNew,
   onContinue,
 }) => {
@@ -26,6 +30,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   const [bgFailed, setBgFailed] = useState(false);
 
   useEffect(() => {
+    if (modalOpen) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -38,7 +43,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [savedPlayer, selectedArch, onContinue, onStartNew]);
+  }, [modalOpen, savedPlayer, selectedArch, onContinue, onStartNew]);
 
   return (
     <div className="relative w-screen h-[100dvh] overflow-hidden bg-[#141B2D] select-none flex flex-col justify-between">
@@ -65,19 +70,29 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       />
 
       {/* Top perimeter utility bar */}
-      <div className="relative z-10 flex items-center justify-between px-6 sm:px-10 pt-5">
+      <div className="relative z-10 flex items-center justify-between gap-3 px-6 sm:px-10 pt-5">
         <div className="text-xs sm:text-sm font-medium text-[#FAF7F0]/90 tracking-wide">
           Ontario Grade 8 Math · Strands B–F · 12 GTA Cities (416 & 905)
         </div>
-        <button
-          type="button"
-          onClick={onToggleMute}
-          aria-label={muted ? 'Unmute audio' : 'Mute audio'}
-          className="comic-btn bg-[#FAF7F0] text-[#111827] px-3 py-2 rounded-lg flex items-center gap-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          <span>{muted ? 'Sound Off' : 'Sound On'}</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSaveTransfer}
+            className="comic-btn bg-[#FAF7F0] text-[#111827] px-3 py-2 rounded-lg flex items-center gap-1.5 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Save className="w-4 h-4 text-[#0E7490]" />
+            <span>{savedPlayer ? 'Save / Load' : 'Load Save'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={onToggleMute}
+            aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+            className="comic-btn bg-[#FAF7F0] text-[#111827] px-3 py-2 rounded-lg flex items-center gap-2 text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            <span>{muted ? 'Sound Off' : 'Sound On'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Left-Anchored Hero Content over calm upper-left negative space */}

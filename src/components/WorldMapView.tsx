@@ -8,6 +8,7 @@ import {
   Heart,
   Lock,
   Pause,
+  Save,
   ShoppingBag,
   Sparkles,
   Swords,
@@ -37,6 +38,7 @@ interface WorldMapViewProps {
   onOpenShop: () => void;
   onOpenJournal: () => void;
   onOpenAchievements: () => void;
+  onOpenSaveTransfer: () => void;
   onOpenPause: () => void;
   onToggleMute: () => void;
   onRestHeal: () => void;
@@ -54,6 +56,7 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
   onOpenShop,
   onOpenJournal,
   onOpenAchievements,
+  onOpenSaveTransfer,
   onOpenPause,
   onToggleMute,
   onRestHeal,
@@ -243,6 +246,15 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
           >
             <BookOpen className="w-4 h-4" />
             <span>Mastery</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSaveTransfer}
+            title="Back up or load your save code"
+            className="comic-btn bg-[#0E7490] text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Save className="w-4 h-4" />
+            <span>Save</span>
           </button>
           <button
             type="button"

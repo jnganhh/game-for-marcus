@@ -11,6 +11,7 @@ import {
   MasteryJournalModal,
   MasteryJournalTab,
   PauseModal,
+  SaveTransferModal,
   ShopModal,
 } from './components/Overlays';
 import { TitleScreen } from './components/TitleScreen';
@@ -48,6 +49,7 @@ export default function App() {
   const [shopOpen, setShopOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
   const [journalTab, setJournalTab] = useState<MasteryJournalTab>('mastery');
+  const [saveTransferOpen, setSaveTransferOpen] = useState(false);
   const [pauseOpen, setPauseOpen] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundFx.isMuted());
   const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
@@ -80,6 +82,10 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (saveTransferOpen) {
+        setSaveTransferOpen(false);
+        return;
+      }
       if (shopOpen) {
         setShopOpen(false);
         return;
@@ -94,7 +100,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [screen, shopOpen, journalOpen]);
+  }, [screen, shopOpen, journalOpen, saveTransferOpen]);
 
   const handleToggleMute = useCallback(() => {
     const nextMuted = soundFx.toggleMute();
@@ -209,6 +215,16 @@ export default function App() {
     [updatePlayer]
   );
 
+  const handleImportPlayer = useCallback((imported: PlayerState) => {
+    soundFx.playLevelUp();
+    savePlayer(imported);
+    setPlayer(imported);
+    setSavedSnapshot(imported);
+    setActiveBattle(null);
+    setPauseOpen(false);
+    setScreen('WORLD_MAP');
+  }, []);
+
   const handleResetSave = useCallback(() => {
     clearSavedPlayer();
     const fresh = createInitialPlayer('sprinter');
@@ -218,6 +234,7 @@ export default function App() {
     setPauseOpen(false);
     setShopOpen(false);
     setJournalOpen(false);
+    setSaveTransferOpen(false);
     setScreen('TITLE_MENU');
   }, []);
 
@@ -227,7 +244,12 @@ export default function App() {
         <TitleScreen
           savedPlayer={savedSnapshot}
           muted={muted}
+          modalOpen={saveTransferOpen}
           onToggleMute={handleToggleMute}
+          onOpenSaveTransfer={() => {
+            soundFx.playSelect();
+            setSaveTransferOpen(true);
+          }}
           onStartNew={handleStartNew}
           onContinue={handleContinue}
         />
@@ -256,6 +278,10 @@ export default function App() {
             soundFx.playSelect();
             setJournalTab('achievements');
             setJournalOpen(true);
+          }}
+          onOpenSaveTransfer={() => {
+            soundFx.playSelect();
+            setSaveTransferOpen(true);
           }}
           onOpenPause={() => setPauseOpen(true)}
           onToggleMute={handleToggleMute}
@@ -312,6 +338,11 @@ export default function App() {
           muted={muted}
           onResume={() => setPauseOpen(false)}
           onToggleMute={handleToggleMute}
+          onOpenSaveTransfer={() => {
+            soundFx.playSelect();
+            setPauseOpen(false);
+            setSaveTransferOpen(true);
+          }}
           onRetreatToMap={() => {
             setPauseOpen(false);
             setActiveBattle(null);
@@ -323,6 +354,14 @@ export default function App() {
             setScreen('TITLE_MENU');
           }}
           onResetSave={handleResetSave}
+        />
+      )}
+
+      {saveTransferOpen && (
+        <SaveTransferModal
+          player={screen === 'TITLE_MENU' ? savedSnapshot : player}
+          onImportPlayer={handleImportPlayer}
+          onClose={() => setSaveTransferOpen(false)}
         />
       )}
 

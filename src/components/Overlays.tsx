@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Award,
   BarChart3,
@@ -7,16 +7,20 @@ import {
   Check,
   Coins,
   Compass,
+  Copy,
   Crown,
+  Download,
   Flame,
   Lock,
   RotateCcw,
+  Save,
   Shield,
   ShoppingBag,
   Sparkles,
   Star,
   Swords,
   Trophy,
+  Upload,
   Volume2,
   VolumeX,
   X,
@@ -24,7 +28,13 @@ import {
 } from 'lucide-react';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { getAllBestiaryRecords } from '../game/bestiary';
-import { computePlayerStats, isDistrictUnlocked } from '../game/storage';
+import {
+  computePlayerStats,
+  exportSaveCode,
+  exportSaveJson,
+  importSaveData,
+  isDistrictUnlocked,
+} from '../game/storage';
 import { AchievementDef, AchievementIcon, PlayerState, StrandId } from '../game/types';
 import { DISTRICTS, SHOP_ITEMS, STRAND_META } from '../game/worldData';
 import { BestiaryPanel } from './BestiaryPanel';
@@ -481,6 +491,7 @@ interface PauseModalProps {
   muted: boolean;
   onResume: () => void;
   onToggleMute: () => void;
+  onOpenSaveTransfer: () => void;
   onRetreatToMap: () => void;
   onReturnTitle: () => void;
   onResetSave: () => void;
@@ -491,6 +502,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   muted,
   onResume,
   onToggleMute,
+  onOpenSaveTransfer,
   onRetreatToMap,
   onReturnTitle,
   onResetSave,
@@ -511,6 +523,15 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           className="comic-btn bg-[#DA291C] text-white font-display font-bold py-3 rounded-xl cursor-pointer mt-1"
         >
           Resume Game
+        </button>
+
+        <button
+          type="button"
+          onClick={onOpenSaveTransfer}
+          className="comic-btn bg-[#0E7490] text-white font-display font-bold py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer text-sm"
+        >
+          <Save className="w-4 h-4" />
+          <span>Save / Transfer Progress</span>
         </button>
 
         <button
@@ -651,6 +672,243 @@ export const ChampionScreen: React.FC<ChampionScreenProps> = ({
             <RotateCcw className="w-4 h-4" />
             <span>Play Again</span>
           </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================
+// SAVE & TRANSFER PROGRESS MODAL (EXPORT / IMPORT SAVE CODE)
+// ============================================================
+interface SaveTransferModalProps {
+  player: PlayerState | null;
+  onImportPlayer: (imported: PlayerState) => void;
+  onClose: () => void;
+}
+
+export const SaveTransferModal: React.FC<SaveTransferModalProps> = ({
+  player,
+  onImportPlayer,
+  onClose,
+}) => {
+  const [copied, setCopied] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [feedback, setFeedback] = useState<{ kind: 'success' | 'error'; message: string } | null>(
+    null
+  );
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const exportCodeRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const saveCode = useMemo(() => (player ? exportSaveCode(player) : ''), [player]);
+
+  const handleCopyCode = async () => {
+    if (!saveCode) return;
+    try {
+      await navigator.clipboard.writeText(saveCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2400);
+    } catch {
+      if (exportCodeRef.current) {
+        exportCodeRef.current.focus();
+        exportCodeRef.current.select();
+        document.execCommand('copy');
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2400);
+      }
+    }
+  };
+
+  const handleDownloadFile = () => {
+    if (!player) return;
+    const json = exportSaveJson(player);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `416-chronicles-lv${player.level}-save.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setDownloaded(true);
+    window.setTimeout(() => setDownloaded(false), 2400);
+  };
+
+  const handleImportSubmit = (rawText: string) => {
+    const result = importSaveData(rawText);
+    if ('error' in result) {
+      setFeedback({ kind: 'error', message: result.error });
+      return;
+    }
+    onImportPlayer(result.player);
+    setImportText('');
+    setFeedback({
+      kind: 'success',
+      message: `Loaded Lv. ${result.player.level} save (${result.player.clearedDistricts.length}/${DISTRICTS.length} districts cleared, $${result.player.loonies} Loonies)!`,
+    });
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      handleImportSubmit(content);
+    };
+    reader.onerror = () => {
+      setFeedback({ kind: 'error', message: 'Could not read that file. Please try again.' });
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#111827]/75 flex items-center justify-center p-4">
+      <div className="w-full max-w-xl max-h-[90dvh] bg-[#FAF7F0] text-[#111827] comic-panel-lg rounded-2xl flex flex-col overflow-hidden">
+        <div className="px-6 py-4 bg-[#0E7490] text-white border-b-[2.5px] border-[#111827] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <Save className="w-6 h-6 text-[#F2B705]" />
+            <div>
+              <h2 className="font-display font-extrabold text-xl leading-tight">
+                Save & Transfer Progress
+              </h2>
+              <div className="text-xs text-white/85">
+                Move your quest safely across devices, browsers, or new website links
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close save transfer window"
+            className="comic-btn bg-[#FAF7F0] text-[#111827] p-1.5 rounded-lg cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto flex flex-col gap-4">
+          {/* SECTION 1: BACKUP / EXPORT */}
+          {player && (
+            <div className="bg-white comic-panel-sm rounded-xl p-4 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-display font-extrabold text-base text-[#111827]">
+                    1. Back Up Current Progress
+                  </h3>
+                  <div className="text-xs text-[#475569] font-medium mt-0.5">
+                    Lv. {player.level} · ${player.loonies} Loonies ·{' '}
+                    {player.clearedDistricts.length}/{DISTRICTS.length} Districts ·{' '}
+                    {(player.unlockedAchievements ?? []).length} Badges
+                  </div>
+                </div>
+              </div>
+
+              <textarea
+                ref={exportCodeRef}
+                readOnly
+                value={saveCode}
+                rows={3}
+                aria-label="Your exportable save code"
+                onClick={(e) => e.currentTarget.select()}
+                className="w-full rounded-lg border-2 border-[#111827] bg-[#F8FAFC] p-2.5 text-[11px] font-mono-num text-[#334155] break-all resize-none focus:outline-none focus:ring-2 focus:ring-[#0E7490]"
+              />
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleCopyCode}
+                  className={`comic-btn px-4 py-2 rounded-lg text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer ${
+                    copied ? 'bg-[#15803D] text-white' : 'bg-[#F2B705] text-[#111827]'
+                  }`}
+                >
+                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>{copied ? 'Save Code Copied!' : 'Copy Save Code'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadFile}
+                  className={`comic-btn px-4 py-2 rounded-lg text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer ${
+                    downloaded ? 'bg-[#15803D] text-white' : 'bg-white text-[#111827]'
+                  }`}
+                >
+                  {downloaded ? <Check className="w-4 h-4" /> : <Download className="w-4 h-4" />}
+                  <span>{downloaded ? 'Backup Downloaded!' : 'Download .json File'}</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* SECTION 2: RESTORE / IMPORT */}
+          <div className="bg-white comic-panel-sm rounded-xl p-4 flex flex-col gap-3">
+            <div>
+              <h3 className="font-display font-extrabold text-base text-[#111827]">
+                {player ? '2. Load a Save Code or File' : 'Load a Save Code or File'}
+              </h3>
+              <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">
+                Paste a <span className="font-mono-num font-bold">416SAVE1-...</span> code from
+                another browser or link, or upload a saved <span className="font-mono-num">.json</span>{' '}
+                backup file.
+              </p>
+            </div>
+
+            <textarea
+              value={importText}
+              onChange={(e) => {
+                setImportText(e.target.value);
+                if (feedback) setFeedback(null);
+              }}
+              rows={3}
+              placeholder="Paste your 416SAVE1-... save code here"
+              aria-label="Paste save code to import"
+              className="w-full rounded-lg border-2 border-[#111827] bg-white p-2.5 text-xs font-mono-num text-[#111827] placeholder:text-[#94A3B8] resize-none focus:outline-none focus:ring-2 focus:ring-[#DA291C]"
+            />
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleImportSubmit(importText)}
+                disabled={!importText.trim()}
+                className="comic-btn bg-[#DA291C] text-white px-4 py-2 rounded-lg text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-4 h-4" />
+                <span>Load Save Code</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="comic-btn bg-[#FAF7F0] hover:bg-white text-[#111827] px-4 py-2 rounded-lg text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                <span>Upload .json File</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json,text/plain"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </div>
+
+            {feedback && (
+              <div
+                role="status"
+                className={`rounded-lg border-2 border-[#111827] px-3 py-2 text-xs font-bold ${
+                  feedback.kind === 'success'
+                    ? 'bg-[#DCFCE7] text-[#14532D]'
+                    : 'bg-[#FEE2E2] text-[#991B1B]'
+                }`}
+              >
+                {feedback.message}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
