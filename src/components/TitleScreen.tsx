@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Volume2, VolumeX, ArrowRight, RotateCcw, Save } from 'lucide-react';
+import { Volume2, VolumeX, ArrowRight, ArrowLeft, RotateCcw, Save } from 'lucide-react';
 import { GAME_IMAGES } from '../game/assets';
 import { ARCHETYPES } from '../game/worldData';
 import { ArchetypeId, PlayerState } from '../game/types';
@@ -75,6 +75,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           Ontario Grade 8 Math · Strands B–F · 12 GTA Cities (416 & 905)
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="https://jnganhh.github.io/marcus-hub/"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#141B2D]/80 hover:bg-[#141B2D] text-[#FAF7F0] text-xs font-semibold border border-[#FAF7F0]/25 backdrop-blur-sm transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to Hub</span>
+          </a>
           <button
             type="button"
             onClick={onOpenSaveTransfer}
