@@ -141,6 +141,7 @@ export function createInitialPlayer(archetypeId: ArchetypeId, name = 'Maya'): Pl
       'butter-tart': 2,
       'maple-cocoa': 1,
     },
+    encounteredEnemies: [],
     defeatedEncounters: [],
     clearedDistricts: [],
     strandStats: emptyStrandStats(),
@@ -188,9 +189,17 @@ export function loadSavedPlayer(): PlayerState | null {
       }
     }
 
+    const defeatedList = Array.isArray(parsed.defeatedEncounters) ? parsed.defeatedEncounters : [];
+    const savedEncountered = Array.isArray(parsed.encounteredEnemies)
+      ? parsed.encounteredEnemies
+      : [];
+    const mergedEncountered = Array.from(new Set([...savedEncountered, ...defeatedList]));
+
     return {
       ...createInitialPlayer(parsed.archetypeId, parsed.name ?? 'Maya'),
       ...parsed,
+      encounteredEnemies: mergedEncountered,
+      defeatedEncounters: defeatedList,
       strandStats: hydratedStrands,
       globalStreak: parsed.globalStreak ?? 0,
       bestGlobalStreak: Math.max(parsed.bestGlobalStreak ?? 0, parsed.highestCombo ?? 0),
@@ -236,6 +245,10 @@ export function applyXpAndRewards(
     leveledUp = true;
   }
 
+  const encounteredEnemies = (player.encounteredEnemies ?? []).includes(encounterId)
+    ? player.encounteredEnemies
+    : [...(player.encounteredEnemies ?? []), encounterId];
+
   const defeatedEncounters = player.defeatedEncounters.includes(encounterId)
     ? player.defeatedEncounters
     : [...player.defeatedEncounters, encounterId];
@@ -250,6 +263,7 @@ export function applyXpAndRewards(
     level,
     xp,
     loonies: player.loonies + loonieGain,
+    encounteredEnemies,
     defeatedEncounters,
     clearedDistricts,
   };

@@ -9,6 +9,7 @@ import {
   AchievementToast,
   ChampionScreen,
   MasteryJournalModal,
+  MasteryJournalTab,
   PauseModal,
   ShopModal,
 } from './components/Overlays';
@@ -46,7 +47,7 @@ export default function App() {
 
   const [shopOpen, setShopOpen] = useState(false);
   const [journalOpen, setJournalOpen] = useState(false);
-  const [journalTab, setJournalTab] = useState<'mastery' | 'progress' | 'achievements'>('mastery');
+  const [journalTab, setJournalTab] = useState<MasteryJournalTab>('mastery');
   const [pauseOpen, setPauseOpen] = useState(false);
   const [muted, setMuted] = useState<boolean>(() => soundFx.isMuted());
   const [toastQueue, setToastQueue] = useState<AchievementDef[]>([]);
@@ -121,11 +122,22 @@ export default function App() {
     setScreen('WORLD_MAP');
   }, [savedSnapshot]);
 
-  const handleStartEncounter = useCallback((district: DistrictDef, enemy: EnemyDef) => {
-    soundFx.playSelect();
-    setActiveBattle({ district, enemy });
-    setScreen('BATTLE');
-  }, []);
+  const handleStartEncounter = useCallback(
+    (district: DistrictDef, enemy: EnemyDef) => {
+      soundFx.playSelect();
+      updatePlayer((prev) => {
+        const current = prev.encounteredEnemies ?? [];
+        if (current.includes(enemy.id)) return prev;
+        return {
+          ...prev,
+          encounteredEnemies: [...current, enemy.id],
+        };
+      });
+      setActiveBattle({ district, enemy });
+      setScreen('BATTLE');
+    },
+    [updatePlayer]
+  );
 
   const handleExitBattleToMap = useCallback(
     (checkChampion = false) => {

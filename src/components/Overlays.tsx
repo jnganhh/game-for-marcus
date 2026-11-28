@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Award,
   BarChart3,
+  BookMarked,
   BookOpen,
   Check,
   Coins,
@@ -22,9 +23,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { ACHIEVEMENTS } from '../game/achievements';
+import { getAllBestiaryRecords } from '../game/bestiary';
 import { computePlayerStats, isDistrictUnlocked } from '../game/storage';
 import { AchievementDef, AchievementIcon, PlayerState, StrandId } from '../game/types';
 import { DISTRICTS, SHOP_ITEMS, STRAND_META } from '../game/worldData';
+import { BestiaryPanel } from './BestiaryPanel';
 import { ProgressDashboard } from './ProgressDashboard';
 
 function renderAchievementIcon(icon: AchievementIcon, className = 'w-5 h-5') {
@@ -212,9 +215,11 @@ export const ShopModal: React.FC<ShopModalProps> = ({ player, onBuyItem, onClose
 // ============================================================
 // ONTARIO GRADE 8 MASTERY, PROGRESS & ACHIEVEMENTS MODAL
 // ============================================================
+export type MasteryJournalTab = 'mastery' | 'progress' | 'bestiary' | 'achievements';
+
 interface MasteryJournalModalProps {
   player: PlayerState;
-  initialTab?: 'mastery' | 'progress' | 'achievements';
+  initialTab?: MasteryJournalTab;
   onPracticeDistrict: (districtId: string) => void;
   onClose: () => void;
 }
@@ -225,7 +230,7 @@ export const MasteryJournalModal: React.FC<MasteryJournalModalProps> = ({
   onPracticeDistrict,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'mastery' | 'progress' | 'achievements'>(initialTab);
+  const [activeTab, setActiveTab] = useState<MasteryJournalTab>(initialTab);
 
   const stats = computePlayerStats(player);
   const overallAcc =
@@ -234,6 +239,11 @@ export const MasteryJournalModal: React.FC<MasteryJournalModalProps> = ({
       : 0;
   const bestStreak = Math.max(player.bestGlobalStreak ?? 0, player.highestCombo ?? 0);
   const unlockedIds = new Set(player.unlockedAchievements ?? []);
+  const totalBestiary = getAllBestiaryRecords().length;
+  const encounteredCount = new Set([
+    ...(player.encounteredEnemies ?? []),
+    ...(player.defeatedEncounters ?? []),
+  ]).size;
 
   const strandOrder: StrandId[] = ['B', 'C', 'D', 'E', 'F'];
 
@@ -291,6 +301,20 @@ export const MasteryJournalModal: React.FC<MasteryJournalModalProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab('bestiary')}
+            className={`comic-btn px-3.5 py-2 rounded-lg text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer ${
+              activeTab === 'bestiary'
+                ? 'bg-[#DA291C] text-white'
+                : 'bg-white text-[#111827]'
+            }`}
+          >
+            <BookMarked className="w-3.5 h-3.5" />
+            <span>
+              Bestiary ({encounteredCount}/{totalBestiary})
+            </span>
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab('achievements')}
             className={`comic-btn px-3.5 py-2 rounded-lg text-xs font-display font-bold flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'achievements'
@@ -308,6 +332,8 @@ export const MasteryJournalModal: React.FC<MasteryJournalModalProps> = ({
         <div className="p-5 overflow-y-auto flex flex-col gap-3">
           {activeTab === 'progress' ? (
             <ProgressDashboard player={player} onPracticeDistrict={onPracticeDistrict} />
+          ) : activeTab === 'bestiary' ? (
+            <BestiaryPanel player={player} onPracticeDistrict={onPracticeDistrict} />
           ) : activeTab === 'mastery' ? (
             <>
               {/* Player Combat Stats Line */}

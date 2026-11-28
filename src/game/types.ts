@@ -75,6 +75,7 @@ export interface PlayerState {
   loonies: number;
   equippedGear: string[];
   inventory: Record<string, number>;
+  encounteredEnemies: string[];
   defeatedEncounters: string[];
   clearedDistricts: string[];
   strandStats: Record<StrandId, StrandStat>;
